@@ -1,5 +1,5 @@
 import {
-  collection, deleteField, doc, getDocs, query, runTransaction, serverTimestamp, Timestamp, where,
+  collection, deleteField, doc, getDocs, query, runTransaction, serverTimestamp, Timestamp, where, writeBatch,
 } from 'firebase/firestore';
 import { FINE_RULES } from '../constants/fineRules';
 import { SEASON_ID } from '../constants/app';
@@ -7,6 +7,7 @@ import { calculateCategoryBase, calculateFine } from '../lib/fineCalculator';
 import { isConfiguredAdmin, requireAuth, requireDb } from '../lib/firebase';
 import type { CreateFineInput, Fine, FineStatus, Payment, PublicPlayer, PublicSummary } from '../types';
 import { playerName } from '../lib/utils';
+import { publicFineList } from '../lib/publicFines';
 
 const cents = (n: number) => Math.round(n * 100) / 100;
 const statusFor = (paid: number, total: number): FineStatus => paid >= total ? 'PAID' : paid > 0 ? 'PARTIAL' : 'UNPAID';
@@ -38,10 +39,14 @@ export async function createFines(inputs: CreateFineInput[]): Promise<string[]> 
   const playerRef = doc(db, 'players', playerId);
   const publicRef = doc(db, 'publicPlayers', playerId);
   const summaryRef = doc(db, 'publicSummary', 'season');
+  const existingFines = await getDocs(query(collection(db, 'fines'), where('playerId', '==', playerId)));
   const newRefs = inputs.map(() => doc(collection(db, 'fines')));
   const logs = newRefs.map((ref) => audit('FINE_CREATED', ref.id));
   await runTransaction(db, async (tx) => {
-    const [playerSnap, publicSnap, summarySnap] = await Promise.all([tx.get(playerRef), tx.get(publicRef), tx.get(summaryRef)]);
+    const [playerSnap, publicSnap, summarySnap, ...existingSnaps] = await Promise.all([
+      tx.get(playerRef), tx.get(publicRef), tx.get(summaryRef),
+      ...existingFines.docs.map((snap) => tx.get(doc(db, 'fines', snap.id))),
+    ]);
     if (!playerSnap.exists()) throw new Error('Giocatore non trovato.');
     const player = playerSnap.data();
     if (!player.active) throw new Error('Il giocatore è disattivato e non può ricevere nuove multe.');
@@ -73,6 +78,10 @@ export async function createFines(inputs: CreateFineInput[]): Promise<string[]> 
       ...publicData, id: playerId, name: player.name, surname: player.surname, active: player.active,
       fineTotal: cents(publicData.fineTotal + totalAdded),
       remainingTotal: cents(publicData.remainingTotal + totalAdded), fineCount: publicData.fineCount + monetaryFineCount,
+      fines: publicFineList([
+        ...existingSnaps.filter((snap) => snap.exists()).map((snap) => ({ ...snap.data(), id: snap.id }) as Fine),
+        ...fineDocs.map((fine) => fine as unknown as Fine),
+      ]),
     });
     tx.set(summaryRef, {
       ...summary, fineTotal: cents(summary.fineTotal + totalAdded),
@@ -185,7 +194,7 @@ export async function amendFine(fine: Fine, input: CreateFineInput) {
     for (const payment of payments) tx.update(doc(db, 'payments', payment.id), { allocations: payment.canceledAt ? [] : allocation.allocations.get(payment.id) ?? [] });
     const remainingTotal = cents(activeFines.reduce((sum, item) => sum + item.remainingAmount, 0));
     const oldDue = publicData.remainingTotal;
-    tx.update(publicRef, { fineTotal, remainingTotal, fineCount: activeFines.filter((item) => item.finalAmount > 0).length });
+    tx.update(publicRef, { fineTotal, remainingTotal, fineCount: activeFines.filter((item) => item.finalAmount > 0).length, fines: publicFineList(fines) });
     tx.update(summaryRef, {
       fineTotal: cents(summary.fineTotal - oldTargetAmount + calc.finalAmount),
       remainingTotal: cents(summary.remainingTotal - oldDue + remainingTotal), updatedAt: serverTimestamp(),
@@ -237,8 +246,11 @@ async function refreshPaymentLedger(playerId: string, operation: { cancelId?: st
     for (const fine of fines) {
       if (fine.voidedAt) continue;
       const paidAmount = result.paidByFine.get(fine.id) ?? 0;
+      fine.paidAmount = paidAmount;
+      fine.remainingAmount = cents(fine.finalAmount - paidAmount);
+      fine.status = statusFor(paidAmount, fine.finalAmount);
       tx.update(doc(db, 'fines', fine.id), {
-        paidAmount, remainingAmount: cents(fine.finalAmount - paidAmount), status: statusFor(paidAmount, fine.finalAmount), updatedAt: serverTimestamp(),
+        paidAmount, remainingAmount: fine.remainingAmount, status: fine.status, updatedAt: serverTimestamp(),
       });
     }
     for (const payment of payments) {
@@ -253,7 +265,7 @@ async function refreshPaymentLedger(playerId: string, operation: { cancelId?: st
     const remainingTotal = cents(activeFines.reduce((sum, fine) => sum + (result.remaining.get(fine.id) ?? fine.finalAmount), 0));
     const oldPlayerDue = publicData.remainingTotal;
     const oldSeasonDue = summary.remainingTotal;
-    tx.update(publicRef, { fineTotal, paidTotal, remainingTotal, fineCount: activeFines.filter((fine) => fine.finalAmount > 0).length });
+    tx.update(publicRef, { fineTotal, paidTotal, remainingTotal, fineCount: activeFines.filter((fine) => fine.finalAmount > 0).length, fines: publicFineList(fines) });
     tx.update(summaryRef, {
       fineTotal: cents(summary.fineTotal - (removedFine?.finalAmount ?? 0)),
       paidTotal: cents(summary.paidTotal - (cancelPayment?.amount ?? 0)),
@@ -271,6 +283,22 @@ export function cancelPayment(payment: Payment) {
 export function removeFine(fine: Fine) {
   if (fine.paidAmount > 0) return Promise.reject(new Error('Annulla prima il pagamento collegato, poi potrai annullare la multa.'));
   return refreshPaymentLedger(fine.playerId, { voidFineId: fine.id });
+}
+
+/** Rebuilds every player's public fine list from the fines collection (idempotent). */
+export async function syncPublicFineHistory(): Promise<number> {
+  const db = requireDb();
+  requireAuth();
+  const [players, fines] = await Promise.all([getDocs(collection(db, 'publicPlayers')), getDocs(collection(db, 'fines'))]);
+  const byPlayer = new Map<string, Fine[]>();
+  for (const snap of fines.docs) {
+    const fine = { ...snap.data(), id: snap.id } as Fine;
+    byPlayer.set(fine.playerId, [...(byPlayer.get(fine.playerId) ?? []), fine]);
+  }
+  const batch = writeBatch(db);
+  for (const player of players.docs) batch.update(player.ref, { fines: publicFineList(byPlayer.get(player.id) ?? []) });
+  await batch.commit();
+  return players.size;
 }
 
 export async function exportJson(): Promise<void> {

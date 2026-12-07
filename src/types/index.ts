@@ -24,6 +24,23 @@ export interface PublicPlayer {
   paidTotal: number;
   remainingTotal: number;
   fineCount: number;
+  /** Public projection of the player's fines (no notes); see lib/publicFines. */
+  fines?: PublicFine[];
+}
+
+export interface PublicFine {
+  id: string;
+  category: string;
+  date: Timestamp;
+  baseAmount: number;
+  multiplier: number;
+  finalAmount: number;
+  isMatchDay: boolean;
+  remainingAmount: number;
+  status: FineStatus;
+  pastryRequired?: boolean;
+  pastryMode?: PastryMode;
+  minutes?: number;
 }
 
 export interface Fine {

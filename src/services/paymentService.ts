@@ -3,6 +3,7 @@ import { requireAuth, requireDb } from '../lib/firebase';
 import { SEASON_ID } from '../constants/app';
 import type { Fine, PublicPlayer, PublicSummary } from '../types';
 import { playerName } from '../lib/utils';
+import { publicFineList } from '../lib/publicFines';
 
 const cents = (n: number) => Math.round(n * 100) / 100;
 
@@ -27,7 +28,8 @@ export async function registerPayment(input: { playerId: string; amount: number;
     if (!playerSnap.exists() || !publicSnap.exists() || !summarySnap.exists()) throw new Error('Giocatore non trovato.');
     const pub = publicSnap.data() as PublicPlayer;
     const summary = summarySnap.data() as PublicSummary;
-    const fines = fineSnaps.map((snapshot) => ({ ...snapshot.data(), id: snapshot.id } as Fine))
+    const allFines = fineSnaps.filter((snapshot) => snapshot.exists()).map((snapshot) => ({ ...snapshot.data(), id: snapshot.id } as Fine));
+    const fines = allFines
       .filter((fine) => !fine.voidedAt && fine.remainingAmount > 0)
       .sort((a, b) => a.date.toMillis() - b.date.toMillis());
     const due = cents(fines.reduce((sum, fine) => sum + fine.remainingAmount, 0));
@@ -46,6 +48,7 @@ export async function registerPayment(input: { playerId: string; amount: number;
         updatedAt: serverTimestamp(),
       });
       allocations.push({ fineId: fine.id, amount: allocated });
+      Object.assign(fine, { paidAmount, remainingAmount, status: remainingAmount === 0 ? 'PAID' : 'PARTIAL' });
       amountLeft = cents(amountLeft - allocated);
     }
     const payment: Record<string, unknown> = {
@@ -56,7 +59,7 @@ export async function registerPayment(input: { playerId: string; amount: number;
     };
     if (input.note?.trim()) payment.note = input.note.trim();
     tx.set(paymentRef, payment);
-    tx.update(publicRef, { paidTotal: cents(pub.paidTotal + amount), remainingTotal: cents(pub.remainingTotal - amount) });
+    tx.update(publicRef, { paidTotal: cents(pub.paidTotal + amount), remainingTotal: cents(pub.remainingTotal - amount), fines: publicFineList(allFines) });
     tx.update(summaryRef, {
       paidTotal: cents(summary.paidTotal + amount), remainingTotal: cents(summary.remainingTotal - amount), updatedAt: serverTimestamp(),
     });

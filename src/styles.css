@@ -876,3 +876,64 @@ input[type="checkbox"] { width: 20px; height: 20px; }
   .heading-actions { flex-wrap: nowrap; }
   .heading-actions .button { flex: 1 1 0; min-width: 0; padding-inline: 10px; }
 }
+
+/* --- Mobile layout pass 2026-12 ------------------------------------------ */
+.topbar-season { font-weight: inherit; }
+.filters-toggle { display: none; }
+.fines-filters { display: contents; }
+@media (max-width: 560px) {
+  .topbar-breadcrumb span, .topbar-season { display: none; }
+
+  /* Totals: icon and title on one line, the amount large below, no filler note. */
+  .metric-grid:not(.payment-metrics) .metric-card:not(.small-metric) { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 0; padding: 13px 14px 15px; }
+  .metric-grid:not(.payment-metrics) .metric-card:not(.small-metric) .metric-icon { width: 24px; height: 24px; flex-basis: auto; border-radius: 7px; }
+  .metric-grid:not(.payment-metrics) .metric-card:not(.small-metric) .metric-icon svg { width: 14px; height: 14px; }
+  .metric-grid:not(.payment-metrics) .metric-copy { display: contents; }
+  .metric-grid:not(.payment-metrics) .metric-copy > span { font-size: 13px; line-height: 1.25; }
+  .metric-grid:not(.payment-metrics) .metric-copy > strong { grid-column: 1 / -1; font-size: 23px; }
+  .metric-grid:not(.payment-metrics) .metric-copy > small { display: none; }
+  .payment-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .payment-metrics .metric-card { min-height: 0; padding: 12px 10px; }
+  .payment-metrics .metric-icon { display: none; }
+  .payment-metrics .metric-copy > span { font-size: 12px; line-height: 1.25; white-space: normal; }
+  .payment-metrics .metric-copy > strong { font-size: 17px; }
+
+  /* Page title gets the full width; the main action goes below it. */
+  .page-heading:has(.page-heading-action .button-primary) { flex-direction: column; align-items: stretch; gap: 14px; }
+  .page-heading:has(.page-heading-action .button-primary) .page-heading-action { width: 100%; max-width: none; align-self: stretch; }
+  .page-heading-action > .button-primary { width: 100%; justify-content: center; }
+  /* On the fines page the floating + already adds a fine. */
+  .page-heading:has(+ .fines-toolbar) .page-heading-action { display: none; }
+
+  /* Fines filters fold behind one button. */
+  .fines-toolbar .search-box { min-width: 0; flex: 1 1 0; }
+  .filters-toggle { display: inline-flex; flex: 0 0 auto; min-height: 46px; gap: 7px; }
+  .fines-filters { display: none; }
+  .fines-filters.open { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+  .fines-filters.open > * { width: 100%; min-width: 0 !important; flex-basis: auto !important; }
+  .fines-filters.open .date-filter input { width: 100%; min-width: 0; }
+
+  /* Player rows: the rank number is already implied by the order. */
+  .team-row .rank-number { display: none; }
+
+  /* Admin player history as cards, like fines and payments. */
+  .table-panel:has(.profile-history-table) .table-scroll-hint, .detail-panel:has(.profile-history-table) .table-scroll-hint { display: none; }
+  .table-wrap:has(.profile-history-table) { max-width: none; overflow: visible; }
+  .data-table.profile-history-table { min-width: 0; }
+  .profile-history-table thead { display: none; }
+  .profile-history-table, .profile-history-table tbody { display: block; }
+  .profile-history-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 4px 12px; padding: 14px 2px; border-bottom: 1px solid var(--line); }
+  .profile-history-table tbody tr:last-child { border-bottom: 0; }
+  .profile-history-table td { display: block; min-height: 0; padding: 0; border: 0 !important; }
+  .profile-history-table td:nth-child(3) { grid-area: 1 / 1; }
+  .profile-history-table td:nth-child(5) { grid-area: 1 / 2; text-align: right; font-weight: 700; color: var(--ink); }
+  .profile-history-table td:nth-child(1) { grid-area: 2 / 1; font-size: 13px; }
+  .profile-history-table td:nth-child(8) { grid-area: 2 / 2; justify-self: end; }
+  .profile-history-table td:nth-child(4) { grid-area: 3 / 1; font-size: 13px; text-align: left; }
+  .profile-history-table td:nth-child(2), .profile-history-table td:nth-child(6), .profile-history-table td:nth-child(7) { display: none; }
+  .profile-history-table tr:has(.movement-tag.payment) td:nth-child(4) { display: none; }
+}
+/* Public fine list: long rule names wrap instead of being cut. */
+.public-fine-list .recent-row { align-items: flex-start; padding-block: 12px; }
+.public-fine-list .recent-info strong, .public-fine-list .recent-info small { overflow: visible; white-space: normal; line-height: 1.35; }
+.public-fine-list .recent-amount { flex: 0 0 auto; }
