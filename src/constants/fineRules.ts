@@ -48,9 +48,9 @@ export const FINE_RULES = {
   },
   TRAINING_CLOTHING: {
     label: 'Vestiario allenamento',
-    description: 'Mancato utilizzo del vestiario ufficiale fornito dalla società.',
+    description: 'Pantaloncini o maglietta di allenamento diversi dal vestiario ufficiale fornito dalla società.',
     kind: 'FIXED',
-    amount: 5,
+    amount: 2,
   },
   BOTTLE_LEFT: {
     label: 'Bottiglietta dimenticata',
@@ -103,10 +103,10 @@ export const FINE_RULE_ENTRIES = Object.entries(FINE_RULES) as [FineCategory, Fi
 export const RULES_PAGE = [
   { number: 1, title: 'Orario e puntualità agli allenamenti', description: 'L’orario indicato dal mister corrisponde all’inizio dell’allenamento sul parquet. L’atleta deve essere già pronto. I ritardi preventivamente comunicati allo staff e alla squadra entro un’ora dall’inizio dell’allenamento sono esclusi dalla sanzione.', sanction: '€3 entro i primi 5 minuti; +€1 ogni ulteriori 5 minuti; massimo €30.', type: 'fine' },
   { number: 2, title: 'Assenza ingiustificata', description: 'Assenza ingiustificata.', sanction: 'Paste e €5 di multa.', type: 'both' },
-  { number: 3, title: 'Giorno delle paste', description: 'Il martedì è il giorno delle paste. Previste in occasione di compleanni, esordi, arrivo di nuovi giocatori, conseguimento della patente, fidanzamento, acquisto di una nuova macchina, attacco sotto rete, battuta sotto rete (salvo esercizi specifici per la palla corta) ed ecc. Il capitano decide se portarle in coppia o singolarmente.', sanction: 'Paste; nessuna multa economica automatica.', type: 'pastry' },
+  { number: 3, title: 'Giorno delle paste', description: 'Il giovedì è il giorno delle paste. Previste in occasione di compleanni, esordi, arrivo di nuovi giocatori, conseguimento della patente, fidanzamento, acquisto di una nuova macchina, attacco sotto rete, battuta sotto rete (salvo esercizi specifici per la palla corta) ed ecc. Il capitano decide se portarle in coppia o singolarmente.', sanction: 'Paste; nessuna multa economica automatica.', type: 'pastry' },
   { number: 4, title: 'Cellulare', description: 'È vietato far suonare il cellulare durante allenamento, riunione societaria, riunione tecnica e pranzo/cena ufficiale in trasferta.', sanction: 'Suoneria €2; suoneria e risposta non giustificata €10.', type: 'fine' },
   { number: 5, title: 'Ritardo a trasferte e partite in casa', description: 'Ritardo agli orari concordati per trasferte e partite in casa.', sanction: '€3 per i primi 5 minuti; +€1 per ogni minuto successivo; massimo €50.', type: 'fine' },
-  { number: 6, title: 'Vestiario di allenamento', description: 'Se fornito dalla società, è obbligatorio utilizzare il vestiario ufficiale.', sanction: '€5.', type: 'fine' },
+  { number: 6, title: 'Vestiario di allenamento', description: 'Se fornito dalla società, è obbligatorio utilizzare il vestiario ufficiale (pantaloncini e maglietta).', sanction: '€2.', type: 'fine' },
   { number: 7, title: 'Bottigliette', description: 'Non lasciare bottigliette al termine dell’allenamento e riportare il proprio numero di maglia sulla bottiglietta.', sanction: 'Bottiglietta dimenticata €2; numero di maglia non segnato +€2.', type: 'fine' },
   { number: 8, title: 'Completo di gara', description: 'Rispettare le disposizioni relative al completo ufficiale.', sanction: '€10.', type: 'fine' },
   { number: 9, title: 'Gesti di stizza', description: 'Durante allenamenti, amichevoli e partite ufficiali.', sanction: '€5.', type: 'fine' },

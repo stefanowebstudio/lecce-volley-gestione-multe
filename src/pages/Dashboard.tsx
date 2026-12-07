@@ -58,7 +58,7 @@ export function Dashboard() {
       <Metric title="Paste da portare" value={`${pastries.length}`} note={playersLoading ? '' : pastryWho || 'Nessuno in sospeso'} icon={<Croissant />} tint="pastry" loading={playersLoading} className="metric-card-pastry" />
     </section>
     {pastries.length > 0 && <section className="panel pastry-panel" aria-labelledby="pastry-title">
-      <div className="panel-heading compact"><div><div className="eyebrow">IL MARTEDÌ È IL GIORNO DELLE PASTE</div><h2 id="pastry-title">Paste da portare</h2></div></div>
+      <div className="panel-heading compact"><div><div className="eyebrow">IL GIOVEDÌ È IL GIORNO DELLE PASTE</div><h2 id="pastry-title">Paste da portare</h2></div></div>
       <div className="recent-list">{pastries.map((item) => <PastryRow key={item.fine.id} item={item} admin={isAdmin} busy={busyId === item.fine.id} onBrought={() => void markBrought(item)} />)}</div>
     </section>}
     <section className="dashboard-grid">
