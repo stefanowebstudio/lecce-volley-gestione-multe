@@ -40,6 +40,7 @@ export interface PublicFine {
   status: FineStatus;
   pastryRequired?: boolean;
   pastryMode?: PastryMode;
+  pastryDelivered?: boolean;
   minutes?: number;
   description?: string;
   amountAdjusted?: boolean;
@@ -62,6 +63,8 @@ export interface Fine {
   status: FineStatus;
   pastryRequired?: boolean;
   pastryMode?: PastryMode;
+  /** The player has already brought the pastries. */
+  pastryDelivered?: boolean;
   minutes?: number;
   /** The team agreed an amount different from the regulation one (finalAmount holds it). */
   amountAdjusted?: boolean;
@@ -105,6 +108,7 @@ export interface CreateFineInput {
   date: Date;
   pastryRequired?: boolean;
   pastryMode?: PastryMode;
+  pastryDelivered?: boolean;
   minutes?: number;
   communicatedInAdvance?: boolean;
   /** Amount agreed by the team; replaces the regulation total. */

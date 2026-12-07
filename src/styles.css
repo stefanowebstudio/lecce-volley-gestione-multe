@@ -941,3 +941,17 @@ input[type="checkbox"] { width: 20px; height: 20px; }
 /* --- Public notes and agreed amounts 2026-12 ------------------------------ */
 .public-fine-list .recent-info small.fine-note { color: var(--ink); font-style: italic; }
 .public-fine-list .recent-info small.fine-note::before { content: "Nota: "; color: var(--muted); font-style: normal; }
+
+/* --- Pastries on the home 2026-12 ---------------------------------------- */
+.metric-pastry { color: #a0603a; background: #f9ede4; }
+.dark .metric-pastry { color: #e8b08a; background: #3d2c22; }
+.metric-card-pastry .metric-copy > small { color: var(--ink); font-weight: 650; white-space: normal; }
+.pastry-panel { margin-bottom: 20px; padding: 19px 20px 8px; }
+.pastry-panel .recent-row { padding-block: 10px; }
+.pastry-panel .recent-info { color: inherit; text-decoration: none; }
+.pastry-panel .recent-info strong, .pastry-panel .recent-info small { overflow: visible; white-space: normal; line-height: 1.35; }
+.pastry-done { flex: 0 0 auto; min-height: 36px; padding: 0 12px; gap: 6px; }
+@media (max-width: 560px) {
+  .metric-grid:not(.payment-metrics) .metric-card-pastry .metric-copy > small { display: block; grid-column: 1 / -1; }
+  .pastry-panel { margin-bottom: 14px; padding: 15px 14px 6px; }
+}

@@ -32,7 +32,8 @@ export function Modal({ title, children, onClose, width = '560px' }: { title: st
   return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className="modal" role="dialog" aria-modal="true" aria-label={title} style={{ maxWidth: width }}><header className="modal-header"><h2>{title}</h2><button className="icon-button" onClick={onClose} aria-label="Chiudi"><X size={19} /></button></header><div className="modal-body">{children}</div></section></div>;
 }
 
-export function StatusBadge({ status, pastry = false }: { status: string; pastry?: boolean }) {
-  const label = pastry ? 'Solo paste' : status === 'PASTRY' ? 'Solo paste' : status === 'PAID' ? 'Pagata' : status === 'PARTIAL' ? 'Parziale' : status === 'UNPAID' ? 'Da pagare' : status;
-  return <span className={`status-badge status-${pastry ? 'pastry' : status.toLowerCase()}`}>{label}</span>;
+export function StatusBadge({ status, pastry = false, brought = false }: { status: string; pastry?: boolean; brought?: boolean }) {
+  if (pastry || status === 'PASTRY') return <span className={`status-badge ${brought ? 'status-paid' : 'status-pastry'}`}>{brought ? 'Paste portate' : 'Paste da portare'}</span>;
+  const label = status === 'PAID' ? 'Pagata' : status === 'PARTIAL' ? 'Parziale' : status === 'UNPAID' ? 'Da pagare' : status;
+  return <span className={`status-badge status-${status.toLowerCase()}`}>{label}</span>;
 }

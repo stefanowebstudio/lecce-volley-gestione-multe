@@ -24,7 +24,7 @@ export function Admin() {
     try {
       if (kind === 'json') await exportJson();
       if (kind === 'players') csvDownload('lecce-volley-26-27-giocatori.csv', players.map((player) => ({ id: player.id, nome: player.name, cognome: player.surname, maglia: player.shirtNumber, attivo: player.active })));
-      if (kind === 'fines') csvDownload('lecce-volley-26-27-multe.csv', fines.map((fine) => ({ id: fine.id, giocatore: fine.playerName, categoria: fine.category, descrizione: fine.description, data: dateLabel(fine.date), importo_base: fine.baseAmount, moltiplicatore: fine.multiplier, importo_finale: fine.finalAmount, importo_deciso: !!fine.amountAdjusted, pagato: fine.paidAmount, residuo: fine.remainingAmount, stato: fine.status, giorno_partita: fine.isMatchDay, annullata: !!fine.voidedAt })));
+      if (kind === 'fines') csvDownload('lecce-volley-26-27-multe.csv', fines.map((fine) => ({ id: fine.id, giocatore: fine.playerName, categoria: fine.category, descrizione: fine.description, data: dateLabel(fine.date), importo_base: fine.baseAmount, moltiplicatore: fine.multiplier, importo_finale: fine.finalAmount, importo_deciso: !!fine.amountAdjusted, pagato: fine.paidAmount, residuo: fine.remainingAmount, stato: fine.status, giorno_partita: fine.isMatchDay, paste_portate: !!fine.pastryDelivered, annullata: !!fine.voidedAt })));
       if (kind === 'payments') csvDownload('lecce-volley-26-27-pagamenti.csv', payments.map((payment) => ({ id: payment.id, giocatore: payment.playerName, data: dateLabel(payment.date), importo: payment.amount, nota: payment.note, annullato: !!payment.canceledAt })));
       toast('Esportazione pronta.');
     } catch (cause) { toast(userFacingError(cause, 'Esportazione non riuscita.'), 'error'); }

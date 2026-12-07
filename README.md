@@ -27,7 +27,7 @@ Il percorso admin non è una misura di sicurezza. L’autorizzazione reale viene
 ## Modello dati
 
 - `players`, `fines`, `payments`, `auditLogs`: area privata, leggibile e modificabile dagli admin.
-- `publicPlayers`, `publicSummary`: proiezioni ridotte per il sito pubblico; contengono nomi, stato attivo, totali contabili e, per ogni giocatore, l’elenco delle multe (`fines`: tipo, data, importi, stato, paste e nota inserita dall’admin), senza dati tecnici. L’elenco si aggiorna a ogni registrazione; il pulsante **Aggiorna storico pubblico** nel pannello admin lo ricostruisce da zero.
+- `publicPlayers`, `publicSummary`: proiezioni ridotte per il sito pubblico; contengono nomi, stato attivo, totali contabili e, per ogni giocatore, l’elenco delle multe (`fines`: tipo, data, importi, stato, paste e se sono già state portate, nota inserita dall’admin), senza dati tecnici. La home elenca le paste ancora da portare e chi deve portarle; l’admin le segna con il pulsante **Portate** (o con “Paste già portate” nella multa). L’elenco si aggiorna a ogni registrazione; il pulsante **Aggiorna storico pubblico** nel pannello admin lo ricostruisce da zero.
 - `admins/{uid}`: accesso admin abilitato dal documento `active: true`; solo il proprietario del progetto o Admin SDK può amministrare questa collection.
 
 La rosa iniziale si aggiunge manualmente dalla pagina **Giocatori**. L’archiviazione di un giocatore conserva lo storico. Le multe annullate e i pagamenti annullati restano registrati; le modifiche e gli annullamenti creano eventi in `auditLogs`.

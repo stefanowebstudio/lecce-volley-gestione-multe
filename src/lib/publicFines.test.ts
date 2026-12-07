@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Fine } from '../types';
-import { publicFineList } from './publicFines';
+import type { Fine, PublicFine, PublicPlayer } from '../types';
+import { pastryNames, pendingPastries, publicFineList } from './publicFines';
 
 const at = (iso: string) => ({ toMillis: () => Date.parse(iso) }) as Fine['date'];
 const fine = (id: string, iso: string, extra: Partial<Fine> = {}) => ({
@@ -27,5 +27,17 @@ describe('storico multe pubblico', () => {
     expect(entry).not.toHaveProperty('playerName');
     expect(entry.minutes).toBe(12);
     expect(Object.values(entry)).not.toContain(undefined);
+  });
+  it('elenca le paste da portare dalla più vecchia e chi deve portarle', () => {
+    const player = (id: string, surname: string, fines?: PublicFine[]) => ({ id, name: 'X', surname, active: true, fineTotal: 0, paidTotal: 0, remainingTotal: 0, fineCount: 0, ...(fines ? { fines } : {}) }) as PublicPlayer;
+    const paste = (id: string, iso: string, extra: Partial<Fine> = {}) => fine(id, iso, { category: 'PASTRY_EVENT', finalAmount: 0, remainingAmount: 0, pastryRequired: true, ...extra });
+    const list = pendingPastries([
+      player('p1', 'Conte', publicFineList([paste('a', '2026-11-03'), paste('b', '2026-11-10', { pastryDelivered: true }), fine('c', '2026-11-11')])),
+      player('p2', 'Tommasi', publicFineList([paste('d', '2026-10-01'), paste('e', '2026-12-01')])),
+      player('p3', 'Savina'),
+    ]);
+    expect(list.map((item) => item.fine.id)).toEqual(['d', 'a', 'e']);
+    expect(pastryNames(list)).toBe('Tommasi ×2, Conte');
+    expect(pastryNames([])).toBe('');
   });
 });

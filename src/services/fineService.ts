@@ -65,6 +65,7 @@ export async function createFines(inputs: CreateFineInput[]): Promise<string[]> 
         date: Timestamp.fromDate(input.date), isMatchDay: input.isMatchDay,
         paidAmount: 0, remainingAmount: calc.finalAmount, status: calc.finalAmount === 0 ? 'PAID' : 'UNPAID',
         ...(input.pastryRequired || rule.kind === 'PASTRY' ? { pastryRequired: true } : {}),
+        ...((input.pastryRequired || rule.kind === 'PASTRY') && input.pastryDelivered ? { pastryDelivered: true } : {}),
         ...(input.pastryMode ? { pastryMode: input.pastryMode } : {}),
         ...(input.minutes !== undefined ? { minutes: input.minutes } : {}),
         createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
@@ -155,6 +156,7 @@ export async function amendFine(fine: Fine, input: CreateFineInput) {
       baseAmount: calc.baseAmount, multiplier: calc.multiplier, finalAmount: calc.finalAmount, amountAdjusted: calc.amountAdjusted,
       date: Timestamp.fromDate(input.date), isMatchDay: input.isMatchDay,
       pastryRequired: !!input.pastryRequired || rule.kind === 'PASTRY',
+      pastryDelivered: (!!input.pastryRequired || rule.kind === 'PASTRY') && !!input.pastryDelivered,
       pastryMode: input.pastryMode, minutes: input.minutes,
     });
     const activeFines = fines.filter((item) => !item.voidedAt);
@@ -174,6 +176,7 @@ export async function amendFine(fine: Fine, input: CreateFineInput) {
           pastryRequired: item.pastryRequired,
           pastryMode: item.pastryMode ?? deleteField(), minutes: item.minutes ?? deleteField(),
           amountAdjusted: item.amountAdjusted ? true : deleteField(),
+          pastryDelivered: item.pastryDelivered ? true : deleteField(),
         } : {}),
         paidAmount: item.paidAmount, remainingAmount: item.remainingAmount, status: item.status, updatedAt: serverTimestamp(),
       });
@@ -270,6 +273,25 @@ export function cancelPayment(payment: Payment) {
 export function removeFine(fine: Fine) {
   if (fine.paidAmount > 0) return Promise.reject(new Error('Annulla prima il pagamento collegato, poi potrai annullare la multa.'));
   return refreshPaymentLedger(fine.playerId, { voidFineId: fine.id });
+}
+
+/** Marks a fine's pastries as brought (or still due) and refreshes the player's public list. */
+export async function setPastriesBrought(playerId: string, fineId: string, brought: boolean) {
+  const db = requireDb();
+  requireAuth();
+  const existing = await getDocs(query(collection(db, 'fines'), where('playerId', '==', playerId)));
+  const publicRef = doc(db, 'publicPlayers', playerId);
+  const log = audit(brought ? 'PASTRIES_BROUGHT' : 'PASTRIES_DUE', fineId);
+  await runTransaction(db, async (tx) => {
+    const snaps = await Promise.all(existing.docs.map((snap) => tx.get(doc(db, 'fines', snap.id))));
+    const fines = snaps.filter((snap) => snap.exists()).map((snap) => ({ ...snap.data(), id: snap.id }) as Fine);
+    const target = fines.find((fine) => fine.id === fineId);
+    if (!target || target.voidedAt || !target.pastryRequired) throw new Error('Multa con paste non trovata.');
+    target.pastryDelivered = brought;
+    tx.update(doc(db, 'fines', fineId), { pastryDelivered: brought ? true : deleteField(), updatedAt: serverTimestamp() });
+    tx.update(publicRef, { fines: publicFineList(fines) });
+    tx.set(log.ref, log.data);
+  });
 }
 
 /** Rebuilds every player's public fine list from the fines collection (idempotent). */
