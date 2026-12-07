@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CalendarDays, ClipboardList, Edit3, Plus, Trash2 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
-import { PageHeading, EmptyState, Loading, Modal, SearchBox, StatusBadge } from '../components/ui';
+import { PageHeading, EmptyState, Loading, Modal, SearchBox, StatusBadge, TableScrollHint } from '../components/ui';
 import { FINE_RULES, FINE_RULE_ENTRIES, type FineCategory, type FineRule } from '../constants/fineRules';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
@@ -29,16 +29,20 @@ export function Fines() {
   const [editing, setEditing] = useState<Fine | null>(null);
   const [busyId, setBusyId] = useState('');
   const visible = useMemo(() => fines.filter((fine) => !fine.voidedAt)
-    .filter((fine) => !search || `${fine.playerName} ${fine.category.replaceAll('_', ' ')} ${fine.description ?? ''}`.toLocaleLowerCase('it').includes(search.toLocaleLowerCase('it')))
+    .filter((fine) => !search || `${fine.playerName} ${FINE_RULES[fine.category as FineCategory]?.label ?? fine.category} ${fine.description ?? ''}`.toLocaleLowerCase('it').includes(search.toLocaleLowerCase('it')))
     .filter((fine) => category === 'all' || fine.category === category)
     .filter((fine) => playerFilter === 'all' || fine.playerId === playerFilter)
-    .filter((fine) => status === 'all' || (status === 'PASTRY' ? fine.finalAmount === 0 : fine.status === status))
+    .filter((fine) => status === 'all' || (status === 'PASTRY' ? fine.finalAmount === 0 : fine.finalAmount > 0 && fine.status === status))
     .filter((fine) => matchDay === 'all' || String(fine.isMatchDay) === matchDay)
     .filter((fine) => !dateFrom || dateInput(fine.date.toDate()) >= dateFrom)
     .filter((fine) => !dateTo || dateInput(fine.date.toDate()) <= dateTo)
     .toSorted((a, b) => order === 'newest' ? b.date.toMillis() - a.date.toMillis() : order === 'oldest' ? a.date.toMillis() - b.date.toMillis() : order === 'high' ? b.finalAmount - a.finalAmount : a.finalAmount - b.finalAmount),
   [fines, search, category, playerFilter, status, matchDay, dateFrom, dateTo, order]);
   const onSearch = (value: string) => { setSearch(value); setParams(value ? { q: value } : {}); };
+  const filtersActive = !!search || category !== 'all' || playerFilter !== 'all' || status !== 'all' || matchDay !== 'all' || !!dateFrom || !!dateTo;
+  const resetFilters = () => { onSearch(''); setCategory('all'); setPlayerFilter('all'); setStatus('all'); setMatchDay('all'); setDateFrom(''); setDateTo(''); };
+  const visibleTotal = visible.reduce((sum, fine) => sum + fine.finalAmount, 0);
+  const visibleDue = visible.reduce((sum, fine) => sum + fine.remainingAmount, 0);
   const voidEntry = async (fine: Fine) => {
     if (!window.confirm(`Sei sicuro di voler annullare la multa di ${fine.playerName} (${euros(fine.finalAmount)})? L’azione verrà registrata nello storico amministrativo.`)) return;
     setBusyId(fine.id);
@@ -50,17 +54,18 @@ export function Fines() {
     <PageHeading eyebrow="AREA AMMINISTRATIVA" title="Storico multe" description="Registro completo delle sanzioni della stagione." action={<button className="button button-primary" onClick={() => setFormOpen(true)}><Plus size={17} /> Nuova multa</button>} />
     <div className="toolbar fines-toolbar"><SearchBox value={search} onChange={onSearch} placeholder="Cerca giocatore, infrazione o nota…" /><select className="toolbar-select" value={playerFilter} onChange={(event) => setPlayerFilter(event.target.value)} aria-label="Filtra giocatore"><option value="all">Tutti i giocatori</option>{players.map((player) => <option key={player.id} value={player.id}>{player.surname} {player.name}</option>)}</select><select className="toolbar-select" value={category} onChange={(event) => setCategory(event.target.value)} aria-label="Filtra categoria"><option value="all">Tutte le categorie</option>{Object.entries(FINE_RULES).map(([key, rule]) => <option key={key} value={key}>{rule.label}</option>)}</select><select className="toolbar-select" value={status} onChange={(event) => setStatus(event.target.value)} aria-label="Filtra stato pagamento"><option value="all">Tutti gli stati</option><option value="UNPAID">Da pagare</option><option value="PARTIAL">Parziali</option><option value="PAID">Pagate</option><option value="PASTRY">Solo paste</option></select><select className="toolbar-select" value={matchDay} onChange={(event) => setMatchDay(event.target.value)} aria-label="Filtra giorno partita"><option value="all">Tutte le giornate</option><option value="true">Giorno partita</option><option value="false">Giorno normale</option></select><label className="date-filter"><span>Dal</span><input type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} /></label><label className="date-filter"><span>Al</span><input type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} /></label><select className="toolbar-select" value={order} onChange={(event) => setOrder(event.target.value)} aria-label="Ordina multe"><option value="newest">Più recenti</option><option value="oldest">Meno recenti</option><option value="high">Importo maggiore</option><option value="low">Importo minore</option></select></div>
     {error && <div className="inline-error">Errore nel caricamento dello storico: {error}</div>}
-    <div className="panel table-panel">{loading ? <Loading /> : visible.length ? <div className="table-wrap"><table className="data-table fine-table"><thead><tr><th>Data</th><th>Giocatore</th><th>Infrazione</th><th>Calcolo</th><th className="align-right">Residuo</th><th>Stato</th><th><span className="sr-only">Azioni</span></th></tr></thead><tbody>{visible.map((fine) => <tr key={fine.id}><td><span className="date-cell"><CalendarDays size={15} />{dateLabel(fine.date)}</span></td><td><strong>{fine.playerName}</strong></td><td><strong>{FINE_RULES[fine.category as FineCategory]?.label ?? fine.category}</strong>{fine.pastryRequired && <small className="table-subtext">Paste {fine.pastryMode === 'IN_COPPIA' ? '· in coppia' : fine.pastryMode === 'SINGOLARMENTE' ? '· singolarmente' : 'richieste'}</small>}{fine.description && <small className="table-subtext">{fine.description}</small>}</td><td><span>{euros(fine.baseAmount)} <small>×{fine.multiplier}</small></span>{fine.isMatchDay && <small className="match-day-label">Giorno partita</small>}</td><td className="align-right"><strong>{euros(fine.remainingAmount)}</strong>{fine.remainingAmount !== fine.finalAmount && <small className="table-subtext">su {euros(fine.finalAmount)}</small>}</td><td><StatusBadge status={fine.status} pastry={fine.finalAmount === 0} /></td><td><div className="row-actions"><button className="icon-button" aria-label="Modifica multa" title="Modifica" onClick={() => setEditing(fine)}><Edit3 size={15} /></button><button className="icon-button danger-icon" aria-label="Annulla multa" title="Annulla" disabled={busyId === fine.id} onClick={() => void voidEntry(fine)}><Trash2 size={15} /></button></div></td></tr>)}</tbody></table></div> : <EmptyState title="Nessuna multa trovata" body={fines.length ? 'Modifica i filtri per vedere altre registrazioni.' : 'Registra la prima infrazione per iniziare lo storico.'} icon={<ClipboardList />} />}</div>
+    {!loading && fines.length > 0 && <div className="results-bar"><span><strong>{visible.length}</strong> {visible.length === 1 ? 'registrazione' : 'registrazioni'} · totale <strong>{euros(visibleTotal)}</strong> · da incassare <strong>{euros(visibleDue)}</strong></span>{filtersActive && <button type="button" onClick={resetFilters}>Azzera filtri</button>}</div>}
+    <div className="panel table-panel">{loading ? <Loading /> : visible.length ? <><TableScrollHint /><div className="table-wrap"><table className="data-table fine-table"><thead><tr><th>Data</th><th>Giocatore</th><th>Infrazione</th><th>Calcolo</th><th className="align-right">Residuo</th><th>Stato</th><th><span className="sr-only">Azioni</span></th></tr></thead><tbody>{visible.map((fine) => <tr key={fine.id}><td><span className="date-cell"><CalendarDays size={15} />{dateLabel(fine.date)}</span></td><td><strong>{fine.playerName}</strong></td><td><strong>{FINE_RULES[fine.category as FineCategory]?.label ?? fine.category}</strong>{fine.pastryRequired && <small className="table-subtext">Paste {fine.pastryMode === 'IN_COPPIA' ? '· in coppia' : fine.pastryMode === 'SINGOLARMENTE' ? '· singolarmente' : 'richieste'}</small>}{fine.description && <small className="table-subtext">{fine.description}</small>}</td><td><span>{euros(fine.baseAmount)} <small>×{fine.multiplier}</small></span>{fine.isMatchDay && <small className="match-day-label">Giorno partita</small>}</td><td className="align-right"><strong>{euros(fine.remainingAmount)}</strong>{fine.remainingAmount !== fine.finalAmount && <small className="table-subtext">su {euros(fine.finalAmount)}</small>}</td><td><StatusBadge status={fine.status} pastry={fine.finalAmount === 0} /></td><td><div className="row-actions"><button className="icon-button" aria-label="Modifica multa" title="Modifica" onClick={() => setEditing(fine)}><Edit3 size={15} /></button><button className="icon-button danger-icon" aria-label="Annulla multa" title="Annulla" disabled={busyId === fine.id} onClick={() => void voidEntry(fine)}><Trash2 size={15} /></button></div></td></tr>)}</tbody></table></div></> : <EmptyState title="Nessuna multa trovata" body={fines.length ? 'Modifica i filtri per vedere altre registrazioni.' : 'Registra la prima infrazione per iniziare lo storico.'} icon={<ClipboardList />} />}</div>
     {formOpen && <FineForm onClose={() => setFormOpen(false)} onSaved={() => setFormOpen(false)} />}
     {editing && <FineForm fine={editing} players={players} onClose={() => setEditing(null)} onSaved={() => setEditing(null)} />}
   </>;
 }
 
-export function FineForm({ fine, players: passedPlayers, onClose, onSaved }: { fine?: Fine; players?: Player[]; onClose: () => void; onSaved: () => void }) {
+export function FineForm({ fine, players: passedPlayers, defaultPlayerId, onClose, onSaved }: { fine?: Fine; players?: Player[]; defaultPlayerId?: string; onClose: () => void; onSaved: () => void }) {
   const toast = useToast();
   const { data: loadedPlayers } = usePlayers(true);
   const players = passedPlayers ?? loadedPlayers;
-  const [playerId, setPlayerId] = useState(fine?.playerId ?? '');
+  const [playerId, setPlayerId] = useState(fine?.playerId ?? defaultPlayerId ?? '');
   const [category, setCategory] = useState<FineCategory>((fine?.category as FineCategory) ?? 'TRAINING_DELAY');
   const [minutes, setMinutes] = useState(fine?.minutes?.toString() ?? '');
   const [communicated, setCommunicated] = useState(false);
@@ -71,7 +76,7 @@ export function FineForm({ fine, players: passedPlayers, onClose, onSaved }: { f
   const [pastryMode, setPastryMode] = useState<PastryMode | ''>(fine?.pastryMode ?? (fine?.category === 'EXPULSION_DISQUALIFICATION' ? 'SINGOLARMENTE' : ''));
   const [busy, setBusy] = useState(false);
   const rule: FineRule = FINE_RULES[category];
-  const bottleSecond: FineCategory | '' = category === 'BOTTLE_LEFT' ? 'BOTTLE_NUMBER_MISSING' : category === 'BOTTLE_NUMBER_MISSING' ? 'BOTTLE_LEFT' : '';
+  const bottleSecond: FineCategory | '' = fine ? '' : category === 'BOTTLE_LEFT' ? 'BOTTLE_NUMBER_MISSING' : category === 'BOTTLE_NUMBER_MISSING' ? 'BOTTLE_LEFT' : '';
   const base = calculateCategoryBase(category, Number(minutes), communicated);
   const otherBase = bottleSecond && addBottleViolation ? calculateCategoryBase(bottleSecond) : 0;
   const preview = calculateFine(base + otherBase, isMatchDay);
@@ -100,7 +105,7 @@ export function FineForm({ fine, players: passedPlayers, onClose, onSaved }: { f
         const entries: CreateFineInput[] = [{ ...common, category, baseAmount: base }];
         if (bottleSecond && addBottleViolation) entries.push({ ...common, category: bottleSecond, baseAmount: calculateCategoryBase(bottleSecond), pastryRequired: false, pastryMode: undefined });
         await createFines(entries);
-        toast(entries.length > 1 ? 'Multе registrate correttamente.' : 'Multa registrata correttamente.');
+        toast(entries.length > 1 ? 'Multe registrate correttamente.' : 'Multa registrata correttamente.');
       }
       onSaved();
     } catch (cause) { toast(userFacingError(cause, 'Salvataggio non riuscito.'), 'error'); }

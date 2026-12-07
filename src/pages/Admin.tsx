@@ -30,6 +30,5 @@ export function Admin() {
       <section className="panel settings-panel"><div className="settings-icon settings-json"><FileJson /></div><h2>Backup completo</h2><p>Esporta giocatori, multe e pagamenti in un unico file JSON con data di esportazione.</p><button className="button button-outline" disabled={exporting} onClick={() => void exportFile('json')}><Download size={16} />{exporting ? 'Preparazione…' : 'Scarica backup JSON'}</button></section>
       <section className="panel settings-panel season-settings"><div className="settings-icon"><Settings2 /></div><h2>Stagione 2026/27</h2><p>Lo spazio dati è dedicato alla stagione corrente. Il reset della stagione non è abilitato, per proteggere lo storico.</p><div className="season-status"><span className="season-dot" />Stagione attiva</div><small>{players.length} giocatori · {fines.length} sanzioni · {payments.length} movimenti</small></section>
     </div>
-    <div className="admin-note">Per assegnare i privilegi a un nuovo amministratore, abilita l’UID nel progetto Firebase e aggiungi il documento <code>admins/{'{uid}'}</code> come descritto nel README. Le credenziali non fanno parte del repository.</div>
   </>;
 }

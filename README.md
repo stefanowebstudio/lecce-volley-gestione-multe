@@ -63,6 +63,8 @@ VITE_FIREBASE_APP_ID=...
 
 Questo è il link da condividere con la squadra.
 
+In entrambi i progetti Vercel il branch di produzione (Settings → Environments → Production) deve essere `master`, il branch usato dal repository. Con un altro branch, per esempio `main`, ogni push crea solo una Preview e il sito resta alla versione precedente.
+
 ### Sito admin
 
 Crea un secondo progetto Vercel dallo stesso repository, imposta `VITE_APP_MODE=admin`, le stesse variabili `VITE_FIREBASE_*` e:
