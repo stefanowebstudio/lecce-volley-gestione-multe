@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateBottleFine, calculateFine, calculateMatchDelayFine, calculateTrainingDelayFine } from './fineCalculator';
+import { calculateBottleFine, calculateFine, calculateMatchDelayFine, calculateTrainingDelayFine, withCustomAmount } from './fineCalculator';
 
 describe('motore importi Lecce Volley', () => {
   it.each([[5, 3], [6, 4], [10, 4], [11, 5], [1000, 30]])('ritardo allenamento %i minuti = €%i', (minutes, expected) => {
@@ -18,5 +18,16 @@ describe('motore importi Lecce Volley', () => {
   });
   it('somma separatamente le due infrazioni bottiglietta', () => {
     expect(calculateBottleFine(true, true)).toBe(4);
+  });
+  it('sostituisce il totale con l’importo deciso dalla squadra', () => {
+    expect(withCustomAmount(calculateFine(15, true), 20)).toEqual({ baseAmount: 15, multiplier: 2, finalAmount: 20, amountAdjusted: true });
+    expect(withCustomAmount(calculateFine(5, false), 7.499)).toMatchObject({ finalAmount: 7.5, amountAdjusted: true });
+    expect(withCustomAmount(calculateFine(5, false), 5).amountAdjusted).toBe(false);
+    expect(withCustomAmount(calculateFine(5, false)).finalAmount).toBe(5);
+  });
+  it('rifiuta importi decisi non validi', () => {
+    expect(() => withCustomAmount(calculateFine(5, false), -1)).toThrow();
+    expect(() => withCustomAmount(calculateFine(5, false), Number.NaN)).toThrow();
+    expect(() => withCustomAmount(calculateFine(5, false), 1000.01)).toThrow();
   });
 });

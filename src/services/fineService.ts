@@ -3,7 +3,7 @@ import {
 } from 'firebase/firestore';
 import { FINE_RULES } from '../constants/fineRules';
 import { SEASON_ID } from '../constants/app';
-import { calculateCategoryBase, calculateFine } from '../lib/fineCalculator';
+import { calculateCategoryBase, calculateFine, withCustomAmount } from '../lib/fineCalculator';
 import { isConfiguredAdmin, requireAuth, requireDb } from '../lib/firebase';
 import type { CreateFineInput, Fine, FineStatus, Payment, PublicPlayer, PublicSummary } from '../types';
 import { playerName } from '../lib/utils';
@@ -54,13 +54,14 @@ export async function createFines(inputs: CreateFineInput[]): Promise<string[]> 
     const summary = (summarySnap.data() ?? { fineTotal: 0, paidTotal: 0, remainingTotal: 0, fineCount: 0 }) as PublicSummary;
     let totalAdded = 0;
     const fineDocs = inputs.map((input, index) => {
-      const calc = calculateFine(officialBase(input), input.isMatchDay);
+      const calc = withCustomAmount(calculateFine(officialBase(input), input.isMatchDay), input.customAmount);
       totalAdded += calc.finalAmount;
       const rule = FINE_RULES[input.category as keyof typeof FINE_RULES];
       return {
         id: newRefs[index].id, playerId, playerName: playerName({ name: String(player.name), surname: String(player.surname) }), seasonId: SEASON_ID, category: input.category,
         ...(input.description?.trim() ? { description: input.description.trim() } : {}),
         baseAmount: calc.baseAmount, multiplier: calc.multiplier, finalAmount: calc.finalAmount,
+        ...(calc.amountAdjusted ? { amountAdjusted: true } : {}),
         date: Timestamp.fromDate(input.date), isMatchDay: input.isMatchDay,
         paidAmount: 0, remainingAmount: calc.finalAmount, status: calc.finalAmount === 0 ? 'PAID' : 'UNPAID',
         ...(input.pastryRequired || rule.kind === 'PASTRY' ? { pastryRequired: true } : {}),
@@ -90,21 +91,6 @@ export async function createFines(inputs: CreateFineInput[]): Promise<string[]> 
     });
   });
   return newRefs.map((ref) => ref.id);
-}
-
-export async function updateFineDetails(fine: Fine, patch: { description?: string; date: Date }) {
-  const db = requireDb();
-  requireAuth();
-  const ref = doc(db, 'fines', fine.id);
-  const log = audit('FINE_UPDATED', fine.id);
-  await runTransaction(db, async (tx) => {
-    const current = await tx.get(ref);
-    if (!current.exists() || current.data().voidedAt) throw new Error('Multa non trovata.');
-    tx.update(ref, {
-      description: patch.description?.trim() || '', date: Timestamp.fromDate(patch.date), updatedAt: serverTimestamp(),
-    });
-    tx.set(log.ref, log.data);
-  });
 }
 
 type LedgerFine = Fine & { refId: string };
@@ -162,11 +148,11 @@ export async function amendFine(fine: Fine, input: CreateFineInput) {
       throw new Error('Il registro è stato aggiornato da un altro admin. Ricarica e riprova.');
     }
     const oldTargetAmount = target.finalAmount;
-    const calc = calculateFine(verifiedBase, input.isMatchDay);
+    const calc = withCustomAmount(calculateFine(verifiedBase, input.isMatchDay), input.customAmount);
     const rule = FINE_RULES[input.category as keyof typeof FINE_RULES];
     Object.assign(target, {
       category: input.category, description: input.description?.trim() ?? '',
-      baseAmount: calc.baseAmount, multiplier: calc.multiplier, finalAmount: calc.finalAmount,
+      baseAmount: calc.baseAmount, multiplier: calc.multiplier, finalAmount: calc.finalAmount, amountAdjusted: calc.amountAdjusted,
       date: Timestamp.fromDate(input.date), isMatchDay: input.isMatchDay,
       pastryRequired: !!input.pastryRequired || rule.kind === 'PASTRY',
       pastryMode: input.pastryMode, minutes: input.minutes,
@@ -187,6 +173,7 @@ export async function amendFine(fine: Fine, input: CreateFineInput) {
           finalAmount: item.finalAmount, date: item.date, isMatchDay: item.isMatchDay,
           pastryRequired: item.pastryRequired,
           pastryMode: item.pastryMode ?? deleteField(), minutes: item.minutes ?? deleteField(),
+          amountAdjusted: item.amountAdjusted ? true : deleteField(),
         } : {}),
         paidAmount: item.paidAmount, remainingAmount: item.remainingAmount, status: item.status, updatedAt: serverTimestamp(),
       });

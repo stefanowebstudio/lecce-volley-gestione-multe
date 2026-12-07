@@ -11,7 +11,7 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
     }
 
-    // Public projections contain only roster names and aggregate accounting totals.
+    // Public projections: roster names, accounting totals and each player's fine list (type, date, amounts, note).
     match /publicPlayers/{playerId} {
       allow read: if true;
       allow create, update, delete: if isAdmin();
@@ -22,7 +22,7 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
-    // Full player records, notes, fine history and payment history are admin-only.
+    // Full player, fine and payment records are admin-only.
     match /players/{playerId} {
       allow read, create, update, delete: if isAdmin();
     }

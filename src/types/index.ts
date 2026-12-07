@@ -24,7 +24,7 @@ export interface PublicPlayer {
   paidTotal: number;
   remainingTotal: number;
   fineCount: number;
-  /** Public projection of the player's fines (no notes); see lib/publicFines. */
+  /** Public projection of the player's fines; see lib/publicFines. */
   fines?: PublicFine[];
 }
 
@@ -41,6 +41,8 @@ export interface PublicFine {
   pastryRequired?: boolean;
   pastryMode?: PastryMode;
   minutes?: number;
+  description?: string;
+  amountAdjusted?: boolean;
 }
 
 export interface Fine {
@@ -61,6 +63,8 @@ export interface Fine {
   pastryRequired?: boolean;
   pastryMode?: PastryMode;
   minutes?: number;
+  /** The team agreed an amount different from the regulation one (finalAmount holds it). */
+  amountAdjusted?: boolean;
   voidedAt?: Timestamp;
   createdAt: Timestamp;
   updatedAt: Timestamp;
@@ -103,4 +107,6 @@ export interface CreateFineInput {
   pastryMode?: PastryMode;
   minutes?: number;
   communicatedInAdvance?: boolean;
+  /** Amount agreed by the team; replaces the regulation total. */
+  customAmount?: number;
 }

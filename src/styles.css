@@ -937,3 +937,7 @@ input[type="checkbox"] { width: 20px; height: 20px; }
 .public-fine-list .recent-row { align-items: flex-start; padding-block: 12px; }
 .public-fine-list .recent-info strong, .public-fine-list .recent-info small { overflow: visible; white-space: normal; line-height: 1.35; }
 .public-fine-list .recent-amount { flex: 0 0 auto; }
+
+/* --- Public notes and agreed amounts 2026-12 ------------------------------ */
+.public-fine-list .recent-info small.fine-note { color: var(--ink); font-style: italic; }
+.public-fine-list .recent-info small.fine-note::before { content: "Nota: "; color: var(--muted); font-style: normal; }

@@ -13,9 +13,16 @@ describe('storico multe pubblico', () => {
     const list = publicFineList([fine('a', '2026-10-01'), fine('b', '2026-11-01'), fine('c', '2026-12-01', { voidedAt: at('2026-12-02') })]);
     expect(list.map((item) => item.id)).toEqual(['b', 'a']);
   });
-  it('non pubblica le note e omette i campi assenti', () => {
-    const [entry] = publicFineList([fine('a', '2026-10-01', { description: 'nota privata', category: 'TRAINING_DELAY', minutes: 12 })]);
-    expect(entry).not.toHaveProperty('description');
+  it('pubblica nota e importo deciso, omette i campi assenti', () => {
+    const [entry, plain] = publicFineList([
+      fine('a', '2026-10-02', { description: '  arrivato a fine riscaldamento ', category: 'TRAINING_DELAY', minutes: 12, finalAmount: 3, amountAdjusted: true }),
+      fine('b', '2026-10-01', { description: '  ' }),
+    ]);
+    expect(entry.description).toBe('arrivato a fine riscaldamento');
+    expect(entry.amountAdjusted).toBe(true);
+    expect(entry.finalAmount).toBe(3);
+    expect(plain).not.toHaveProperty('description');
+    expect(plain).not.toHaveProperty('amountAdjusted');
     expect(entry).not.toHaveProperty('pastryMode');
     expect(entry).not.toHaveProperty('playerName');
     expect(entry.minutes).toBe(12);

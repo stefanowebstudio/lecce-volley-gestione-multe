@@ -19,6 +19,18 @@ export function calculateFine(baseAmount: number, isMatchDay: boolean): FineCalc
   return { baseAmount: roundedBase, multiplier, finalAmount: Math.round(roundedBase * multiplier * 100) / 100 };
 }
 
+export const MAX_CUSTOM_AMOUNT = 1000;
+
+/** Team decision: the agreed amount replaces the regulation total, up or down. */
+export function withCustomAmount(calc: FineCalculation, customAmount?: number): FineCalculation & { amountAdjusted: boolean } {
+  if (customAmount === undefined) return { ...calc, amountAdjusted: false };
+  if (!Number.isFinite(customAmount) || customAmount < 0 || customAmount > MAX_CUSTOM_AMOUNT) {
+    throw new Error(`Inserisci un importo tra 0 e ${MAX_CUSTOM_AMOUNT} €.`);
+  }
+  const finalAmount = Math.round(customAmount * 100) / 100;
+  return { ...calc, finalAmount, amountAdjusted: finalAmount !== calc.finalAmount };
+}
+
 export function calculateBottleFine(bottleLeft: boolean, numberMissing: boolean): number {
   return (bottleLeft ? 2 : 0) + (numberMissing ? 2 : 0);
 }
